@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Цель ────────────────────────────────────────────────────────────────────
+model Goal {
+  id          Int      @id @default(autoincrement())
+  targetWords Int      @default(5000)
+  createdAt   DateTime @default(now())
+}
+
+// ─── Слово ───────────────────────────────────────────────────────────────────
+model Word {
+  id             Int         @id @default(autoincrement())
+  hebrew         String
+  russian        String
+  transcription  String?
+  example        String?
+  note           String?
+  type           String      @default("word")
+  status         String      @default("new")
+  imageData      String?     // картинка в формате base64 (для A2)
+  difficulty     Float       @default(2.5)
+  intervalDays   Int         @default(1)
+  repetitions    Int         @default(0)
+  correctCount   Int         @default(0)
+  mistakeCount   Int         @default(0)
+  createdAt      DateTime    @default(now())
+  lastReviewedAt DateTime?
+  nextReviewAt   DateTime    @default(now())
+  reviews        ReviewLog[]
+}
+
+// ─── Журнал ответов ─────────────────────────────────────────────────────────
+model ReviewLog {
+  id        Int      @id @default(autoincrement())
+  wordId    Int
+  word      Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  result    String
+  mode      String
+  createdAt DateTime @default(now())
+}
+
+// ─── Глагол ──────────────────────────────────────────────────────────────────
+model Verb {
+  id             Int         @id @default(autoincrement())
+  infinitive     String
+  translation    String
+  transcription  String?
+  binyan         String?
+  root           String?
+  status         String      @default("new")
+  difficulty     Float       @default(2.5)
+  intervalDays   Int         @default(1)
+  repetitions    Int         @default(0)
+  correctCount   Int         @default(0)
+  mistakeCount   Int         @default(0)
+  createdAt      DateTime    @default(now())
+  lastReviewedAt DateTime?
+  nextReviewAt   DateTime    @default(now())
+  forms          VerbForm[]
+}
+
+model VerbForm {
+  id            Int      @id @default(autoincrement())
+  verbId        Int
+  verb          Verb     @relation(fields: [verbId], references: [id], onDelete: Cascade)
+  tense         String
+  person        String
+  gender        String
+  number        String
+  hebrewForm    String
+  russianPrompt String
+  transcription String?
+}
+
+// ─── Темы предложений ────────────────────────────────────────────────────────
+model Topic {
+  id        Int                @id @default(autoincrement())
+  name      String
+  slug      String             @unique
+  emoji     String             @default("📝")
+  sentences SentenceTemplate[]
+}
+
+model SentenceTemplate {
+  id         Int    @id @default(autoincrement())
+  topicId    Int
+  topic      Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  russian    String
+  hebrew     String
+  targetWord String?
+  difficulty Int     @default(1)
+}
+
+// ─── НОВОЕ: Библиотека терминов ──────────────────────────────────────────────
+
+// Большая область знаний (Медицина, Право, IT...)
+model Domain {
+  id        Int        @id @default(autoincrement())
+  name      String     // «Медицина»
+  slug      String     @unique
+  emoji     String     @default("📚")
+  subtopics Subtopic[]
+}
+
+// Подтема внутри области (Анатомия, Биохимия...)
+model Subtopic {
+  id       Int           @id @default(autoincrement())
+  domainId Int
+  domain   Domain        @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  name     String
+  slug     String
+  emoji    String        @default("📄")
+  items    LibraryItem[]
+}
+
+// Один термин или выражение в библиотеке
+model LibraryItem {
+  id            Int      @id @default(autoincrement())
+  subtopicId    Int
+  subtopic      Subtopic @relation(fields: [subtopicId], references: [id], onDelete: Cascade)
+  hebrew        String
+  russian       String
+  transcription String?
+  type          String   @default("term")  // "term" (слово) или "phrase" (выражение)
+  note          String?
+  createdAt     DateTime @default(now())
+}
